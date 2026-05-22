@@ -216,6 +216,34 @@
     font-size: 12px;
     padding: 18px;
   }
+  nav.topnav {
+    background: #0a0d1c;
+    border-bottom: 1px solid #1c2140;
+    padding: 10px 24px;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+  }
+  nav.topnav .brand {
+    color: var(--ink);
+    font-weight: 600;
+    margin-right: auto;
+    font-size: 14px;
+  }
+  nav.topnav a {
+    color: var(--muted);
+    text-decoration: none;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    border: 1px solid transparent;
+  }
+  nav.topnav a:hover { color: var(--ink); background: #131734; }
+  nav.topnav a.active {
+    color: var(--accent);
+    background: #131734;
+    border-color: #2a3a6e;
+  }
   .stat-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -258,8 +286,15 @@
 </head>
 <body>
 
+<nav class="topnav">
+  <span class="brand">Particle in a Box</span>
+  <a href="index.html" class="active">1D</a>
+  <a href="2d.html">2D</a>
+  <a href="https://github.com/changwmyung/particle-in-a-box" target="_blank" rel="noopener">GitHub</a>
+</nav>
+
 <header>
-  <h1>Particle in a Box <span style="color:var(--muted); font-weight:400; font-size:18px;">— an interactive quantum mechanics simulator</span></h1>
+  <h1>Particle in a 1D Box <span style="color:var(--muted); font-weight:400; font-size:18px;">— interactive simulator</span></h1>
   <p class="lead">
     A particle of mass <i>m</i> trapped between two infinite potential walls at <i>x</i> = 0 and <i>x</i> = L.
     Explore stationary states, probability densities, and time evolution of superpositions.
