@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Particle in a Box — Interactive Quantum Mechanics</title>
+<style>
+  :root {
+    --bg: #0f1220;
+    --panel: #181c2e;
+    --panel-2: #20243a;
+    --ink: #e8ecf7;
+    --muted: #98a0bd;
+    --accent: #6ee7ff;
+    --accent-2: #c084fc;
+    --warn: #f59e0b;
+    --grid: #2a2f4a;
+    --axis: #6b7295;
+    --psi: #6ee7ff;
+    --prob: #c084fc;
+    --ok: #34d399;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.5;
+  }
+  header {
+    padding: 24px 24px 8px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  header h1 {
+    margin: 0 0 6px;
+    font-size: 26px;
+    letter-spacing: 0.2px;
+  }
+  header p.lead {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 12px 24px 32px;
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 920px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid #262b46;
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .panel h2 {
+    font-size: 14px;
+    margin: 0 0 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 10px 0;
+  }
+  .row label {
+    font-size: 13px;
+    color: var(--ink);
+  }
+  .row .val {
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+    font-size: 13px;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+  }
+  .modes {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .modes button {
+    background: var(--panel-2);
+    border: 1px solid #2c3252;
+    color: var(--ink);
+    padding: 8px 0;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: background 0.15s, border-color 0.15s, transform 0.05s;
+  }
+  .modes button:hover { background: #262b48; }
+  .modes button.active {
+    background: linear-gradient(180deg, #2a3a6e, #1f2a52);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .toggle-group {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .toggle-group button {
+    flex: 1 1 auto;
+    background: var(--panel-2);
+    border: 1px solid #2c3252;
+    color: var(--ink);
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 12.5px;
+  }
+  .toggle-group button.active {
+    background: #2a3a6e;
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .legend span.dot {
+    display: inline-block;
+    width: 10px; height: 10px; border-radius: 50%;
+    margin-right: 6px; vertical-align: middle;
+  }
+  .canvas-wrap {
+    background: #0b0e1c;
+    border: 1px solid #262b46;
+    border-radius: 12px;
+    padding: 10px;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .grid2 {
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 14px;
+  }
+  @media (max-width: 920px) {
+    .grid2 { grid-template-columns: 1fr; }
+  }
+  .pill {
+    display: inline-block;
+    background: var(--panel-2);
+    border: 1px solid #2c3252;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-right: 4px;
+  }
+  .info {
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .info code {
+    color: var(--accent);
+    background: #11152a;
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  details {
+    background: var(--panel);
+    border: 1px solid #262b46;
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-top: 12px;
+  }
+  details summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .superpos {
+    display: grid;
+    grid-template-columns: 28px 1fr 50px;
+    gap: 8px;
+    align-items: center;
+    margin: 6px 0;
+  }
+  .superpos span:first-child {
+    color: var(--accent-2);
+    font-weight: 600;
+  }
+  .superpos .v {
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+    text-align: right;
+    font-size: 12.5px;
+  }
+  .footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    padding: 18px;
+  }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 12.5px;
+  }
+  .stat-grid div {
+    background: var(--panel-2);
+    border: 1px solid #2c3252;
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .stat-grid div b {
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .btn-secondary {
+    background: var(--panel-2);
+    border: 1px solid #2c3252;
+    color: var(--ink);
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    width: 100%;
+  }
+  .btn-secondary:hover { background: #262b48; }
+  .btn-primary {
+    background: linear-gradient(180deg, #2a3a6e, #1f2a52);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    width: 100%;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Particle in a Box <span style="color:var(--muted); font-weight:400; font-size:18px;">— an interactive quantum mechanics simulator</span></h1>
+  <p class="lead">
+    A particle of mass <i>m</i> trapped between two infinite potential walls at <i>x</i> = 0 and <i>x</i> = L.
+    Explore stationary states, probability densities, and time evolution of superpositions.
+  </p>
+</header>
+
+<main>
+  <!-- LEFT: CONTROLS -->
+  <aside class="panel">
+    <h2>Controls</h2>
+
+    <div class="row">
+      <label>Box width <span style="color:var(--muted)">L</span></label>
+      <span class="val" id="LVal">1.00 nm</span>
+    </div>
+    <input id="L" type="range" min="0.2" max="5" step="0.05" value="1.0" />
+
+    <div class="row">
+      <label>Particle mass <span style="color:var(--muted)">m</span></label>
+      <span class="val" id="mVal">1.00 m<sub>e</sub></span>
+    </div>
+    <input id="m" type="range" min="0.1" max="20" step="0.1" value="1.0" />
+
+    <h2 style="margin-top:18px;">Stationary state n</h2>
+    <div class="modes" id="nButtons">
+      <button data-n="1" class="active">n=1</button>
+      <button data-n="2">n=2</button>
+      <button data-n="3">n=3</button>
+      <button data-n="4">n=4</button>
+      <button data-n="5">n=5</button>
+    </div>
+
+    <h2 style="margin-top:18px;">Display</h2>
+    <div class="toggle-group" id="displayGroup">
+      <button data-mode="psi" class="active">ψ(x)</button>
+      <button data-mode="prob">|ψ(x)|²</button>
+      <button data-mode="both">Both</button>
+    </div>
+    <div class="legend" style="margin-top:8px;">
+      <span><span class="dot" style="background:var(--psi)"></span>wavefunction ψ</span>
+      <span><span class="dot" style="background:var(--prob)"></span>probability |ψ|²</span>
+    </div>
+
+    <h2 style="margin-top:18px;">Superposition</h2>
+    <p class="info" style="margin:0 0 6px;">Mix coefficients <i>c<sub>n</sub></i> (real). Time-evolves each component with phase e<sup>−iE<sub>n</sub>t/ℏ</sup>.</p>
+    <div id="superposControls"></div>
+    <div class="row" style="margin-top:6px;">
+      <button class="btn-secondary" id="clearSuper">Clear all</button>
+    </div>
+
+    <h2 style="margin-top:18px;">Time</h2>
+    <div class="toggle-group">
+      <button class="btn-primary" id="playBtn">▶ Play</button>
+      <button class="btn-secondary" id="resetT">Reset t</button>
+    </div>
+    <div class="row" style="margin-top:10px;">
+      <label>Speed</label>
+      <span class="val" id="speedVal">1.0×</span>
+    </div>
+    <input id="speed" type="range" min="0.1" max="5" step="0.1" value="1.0" />
+    <div class="row" style="margin-top:6px;">
+      <label>t</label>
+      <span class="val" id="tVal">0.00 fs</span>
+    </div>
+
+  </aside>
+
+  <!-- RIGHT: PLOTS -->
+  <section>
+    <div class="panel">
+      <h2>Wavefunction & probability density</h2>
+      <div class="canvas-wrap">
+        <canvas id="psiCanvas" width="900" height="380"></canvas>
+      </div>
+      <div class="stat-grid" id="statGrid"></div>
+    </div>
+
+    <div class="panel" style="margin-top:14px;">
+      <h2>Energy level diagram</h2>
+      <div class="canvas-wrap">
+        <canvas id="energyCanvas" width="900" height="260"></canvas>
+      </div>
+      <p class="info" style="margin-top:8px;">
+        Energies <code>E<sub>n</sub> = n² π² ℏ² / (2 m L²)</code>. Clicking a level toggles its inclusion in the superposition with weight 1 (then renormalized).
+      </p>
+    </div>
+
+    <details open>
+      <summary>About this model</summary>
+      <p class="info" style="margin-top:8px;">
+        The <b>infinite square well</b> (particle in a box) is the simplest bound-state problem in quantum mechanics.
+        The time-independent Schrödinger equation inside the box reduces to
+        <code>−ℏ²/(2m) · d²ψ/dx² = E ψ</code>, with boundary conditions <code>ψ(0) = ψ(L) = 0</code>.
+        The normalized eigenfunctions and energies are
+      </p>
+      <p class="info" style="text-align:center; font-size:14px;">
+        <code>ψ<sub>n</sub>(x) = √(2/L) · sin(nπx/L)</code> &nbsp; , &nbsp;
+        <code>E<sub>n</sub> = n² π² ℏ² / (2mL²)</code> &nbsp; , &nbsp; n = 1, 2, 3, …
+      </p>
+      <p class="info">
+        A general state is <code>Ψ(x,t) = Σ<sub>n</sub> c<sub>n</sub> ψ<sub>n</sub>(x) e<sup>−iE<sub>n</sub>t/ℏ</sup></code>.
+        Stationary states have <i>time-independent</i> probability density; superpositions do not.
+        Try mixing <i>n</i>=1 and <i>n</i>=2 to see the probability density slosh back and forth at angular frequency
+        <code>(E<sub>2</sub>−E<sub>1</sub>)/ℏ</code>.
+      </p>
+      <p class="info">
+        <span class="pill">Units</span> Lengths in nm, mass in electron masses m<sub>e</sub>, energy in eV, time in femtoseconds.
+      </p>
+    </details>
+  </section>
+</main>
+
+<div class="footer">
+  Built for an undergraduate quantum mechanics course · open <code>index.html</code> locally or host on GitHub Pages.
+</div>
+
+<script>
+// =======================================================================
+// Physical constants (SI)
+// =======================================================================
+const HBAR  = 1.054571817e-34;   // J·s
+const ME    = 9.1093837015e-31;  // kg
+const EV    = 1.602176634e-19;   // J
+const NM    = 1e-9;              // m
+const FS    = 1e-15;             // s
+
+// Energy of nth level given L (nm) and m (in units of me) -> in eV
+function En_eV(n, L_nm, m_me) {
+  const L = L_nm * NM;
+  const m = m_me * ME;
+  const E_J = (n*n * Math.PI*Math.PI * HBAR*HBAR) / (2 * m * L*L);
+  return E_J / EV;
+}
+
+// Angular frequency omega_n = E_n / hbar (rad/s)  -- but we'll work in fs
+function omega_per_fs(n, L_nm, m_me) {
+  // E (eV) * eV/J / hbar(J*s) = rad/s ; * 1e-15 = rad/fs
+  return En_eV(n, L_nm, m_me) * EV / HBAR * FS;
+}
+
+// =======================================================================
+// State
+// =======================================================================
+const MAX_N = 8;
+let state = {
+  L: 1.0,           // nm
+  m: 1.0,           // electron masses
+  n: 1,             // currently selected single state
+  displayMode: 'psi', // 'psi' | 'prob' | 'both'
+  c: Array(MAX_N + 1).fill(0), // c[1..MAX_N], coefficients (real)
+  t: 0,             // time, femtoseconds
+  playing: false,
+  speed: 1.0,
+};
+state.c[1] = 1.0;   // default: pure ground state
+
+// =======================================================================
+// DOM hooks
+// =======================================================================
+const $ = (id) => document.getElementById(id);
+
+const LSlider = $('L');
+const mSlider = $('m');
+const speedSlider = $('speed');
+const LVal = $('LVal'), mVal = $('mVal'), speedVal = $('speedVal'), tVal = $('tVal');
+const playBtn = $('playBtn'), resetT = $('resetT'), clearSuper = $('clearSuper');
+const nButtons = $('nButtons');
+const displayGroup = $('displayGroup');
+const statGrid = $('statGrid');
+
+// Build superposition controls
+const superposControls = $('superposControls');
+function buildSuperposControls() {
+  superposControls.innerHTML = '';
+  for (let n = 1; n <= MAX_N; n++) {
+    const row = document.createElement('div');
+    row.className = 'superpos';
+    row.innerHTML = `
+      <span>c<sub>${n}</sub></span>
+      <input type="range" min="-1" max="1" step="0.01" value="${state.c[n]}" data-cn="${n}" />
+      <span class="v" id="cVal${n}">${state.c[n].toFixed(2)}</span>
+    `;
+    superposControls.appendChild(row);
+  }
+  superposControls.querySelectorAll('input[type=range]').forEach(inp => {
+    inp.addEventListener('input', (e) => {
+      const n = +e.target.dataset.cn;
+      state.c[n] = +e.target.value;
+      $('cVal' + n).textContent = state.c[n].toFixed(2);
+    });
+  });
+}
+buildSuperposControls();
+
+// =======================================================================
+// Wire controls
+// =======================================================================
+LSlider.addEventListener('input', e => {
+  state.L = +e.target.value;
+  LVal.textContent = state.L.toFixed(2) + ' nm';
+});
+mSlider.addEventListener('input', e => {
+  state.m = +e.target.value;
+  mVal.textContent = state.m.toFixed(2) + ' mₑ';
+});
+speedSlider.addEventListener('input', e => {
+  state.speed = +e.target.value;
+  speedVal.textContent = state.speed.toFixed(1) + '×';
+});
+
+nButtons.querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    nButtons.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.n = +btn.dataset.n;
+    // Reset coefficients to pure state when user clicks an n button
+    state.c.fill(0);
+    state.c[state.n] = 1.0;
+    syncSuperposSliders();
+  });
+});
+
+displayGroup.querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    displayGroup.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.displayMode = btn.dataset.mode;
+  });
+});
+
+playBtn.addEventListener('click', () => {
+  state.playing = !state.playing;
+  playBtn.textContent = state.playing ? '⏸ Pause' : '▶ Play';
+});
+
+resetT.addEventListener('click', () => {
+  state.t = 0;
+});
+
+clearSuper.addEventListener('click', () => {
+  state.c.fill(0);
+  syncSuperposSliders();
+});
+
+function syncSuperposSliders() {
+  for (let n = 1; n <= MAX_N; n++) {
+    const inp = superposControls.querySelector(`input[data-cn="${n}"]`);
+    if (inp) inp.value = state.c[n];
+    const lab = $('cVal' + n);
+    if (lab) lab.textContent = state.c[n].toFixed(2);
+  }
+}
+
+// =======================================================================
+// Math helpers
+// =======================================================================
+// psi_n(x) on [0, L] in nm; returns unitless * sqrt(1/nm) factor;
+// We just use values for plotting, so we compute sqrt(2/L)*sin(n pi x / L)
+function psiN(n, x_nm, L_nm) {
+  return Math.sqrt(2 / L_nm) * Math.sin(n * Math.PI * x_nm / L_nm);
+}
+
+// Returns {re, im} for the full Ψ(x,t)
+function PsiTotal(x_nm, t_fs) {
+  let re = 0, im = 0;
+  const Z = normFactor();
+  if (Z === 0) return {re: 0, im: 0};
+  for (let n = 1; n <= MAX_N; n++) {
+    const cn = state.c[n] / Z;
+    if (cn === 0) continue;
+    const phi = -omega_per_fs(n, state.L, state.m) * t_fs;
+    const psi = psiN(n, x_nm, state.L);
+    re += cn * psi * Math.cos(phi);
+    im += cn * psi * Math.sin(phi);
+  }
+  return {re, im};
+}
+
+function normFactor() {
+  let s = 0;
+  for (let n = 1; n <= MAX_N; n++) s += state.c[n] * state.c[n];
+  return Math.sqrt(s);
+}
+
+// Expectation values, computed by trapezoidal integration
+function expectations(samples) {
+  const N = samples.length;
+  const dx = state.L / (N - 1);
+  let xMean = 0, x2Mean = 0, norm = 0;
+  for (let i = 0; i < N; i++) {
+    const x = i * dx;
+    const p = samples[i].prob;
+    const w = (i === 0 || i === N-1) ? 0.5 : 1.0;
+    norm  += w * p;
+    xMean += w * x * p;
+    x2Mean += w * x * x * p;
+  }
+  norm *= dx; xMean *= dx; x2Mean *= dx;
+  if (norm === 0) return { x: 0, sigmaX: 0, norm: 0 };
+  xMean /= norm; x2Mean /= norm;
+  const varX = Math.max(0, x2Mean - xMean*xMean);
+  return { x: xMean, sigmaX: Math.sqrt(varX), norm };
+}
+
+function totalEnergy() {
+  // <H> = sum |c_n|^2 E_n  / sum|c_n|^2
+  let num = 0, den = 0;
+  for (let n = 1; n <= MAX_N; n++) {
+    const w = state.c[n] * state.c[n];
+    den += w;
+    num += w * En_eV(n, state.L, state.m);
+  }
+  return den === 0 ? 0 : num / den;
+}
+
+// =======================================================================
+// Drawing
+// =======================================================================
+const psiCanvas = $('psiCanvas');
+const psiCtx = psiCanvas.getContext('2d');
+const energyCanvas = $('energyCanvas');
+const energyCtx = energyCanvas.getContext('2d');
+
+// Handle HiDPI sharpness
+function fitCanvas(canvas) {
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width === 0) return;
+  canvas.width  = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  canvas._cssW = rect.width;
+  canvas._cssH = rect.height;
+}
+
+function fitAllCanvases() {
+  // Force CSS aspect on psi canvas
+  psiCanvas.style.height  = Math.max(280, Math.min(420, psiCanvas.getBoundingClientRect().width * 0.42)) + 'px';
+  energyCanvas.style.height = Math.max(220, Math.min(320, energyCanvas.getBoundingClientRect().width * 0.30)) + 'px';
+  fitCanvas(psiCanvas);
+  fitCanvas(energyCanvas);
+}
+
+window.addEventListener('resize', fitAllCanvases);
+
+function drawPsi() {
+  const W = psiCanvas._cssW, H = psiCanvas._cssH;
+  const ctx = psiCtx;
+  ctx.clearRect(0, 0, W, H);
+
+  // Margins
+  const ml = 56, mr = 24, mt = 22, mb = 40;
+  const pw = W - ml - mr;
+  const ph = H - mt - mb;
+
+  // Background of well
+  ctx.fillStyle = '#0e1226';
+  ctx.fillRect(ml, mt, pw, ph);
+
+  // Walls (infinite potential)
+  ctx.fillStyle = 'rgba(245, 158, 11, 0.18)';
+  ctx.fillRect(ml - 14, mt, 14, ph);
+  ctx.fillRect(ml + pw, mt, 14, ph);
+  ctx.strokeStyle = 'rgba(245, 158, 11, 0.9)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(ml, mt); ctx.lineTo(ml, mt + ph);
+  ctx.moveTo(ml + pw, mt); ctx.lineTo(ml + pw, mt + ph);
+  ctx.stroke();
+
+  // Grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  const nGridX = 10, nGridY = 8;
+  for (let i = 1; i < nGridX; i++) {
+    const x = ml + (i / nGridX) * pw;
+    ctx.moveTo(x, mt); ctx.lineTo(x, mt + ph);
+  }
+  for (let j = 1; j < nGridY; j++) {
+    const y = mt + (j / nGridY) * ph;
+    ctx.moveTo(ml, y); ctx.lineTo(ml + pw, y);
+  }
+  ctx.stroke();
+
+  // Sample psi
+  const N = 600;
+  const samples = new Array(N);
+  let maxAbs = 1e-9, maxProb = 1e-9;
+  for (let i = 0; i < N; i++) {
+    const x = (i / (N - 1)) * state.L;
+    const { re, im } = PsiTotal(x, state.t);
+    const prob = re*re + im*im;
+    samples[i] = { x, re, im, prob };
+    const a = Math.sqrt(re*re + im*im);
+    if (a > maxAbs) maxAbs = a;
+    if (prob > maxProb) maxProb = prob;
+  }
+
+  // Axes
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  const y0 = mt + ph / 2;
+  ctx.moveTo(ml, y0); ctx.lineTo(ml + pw, y0); // zero line
+  ctx.stroke();
+
+  // Axis labels
+  ctx.fillStyle = 'rgba(232,236,247,0.75)';
+  ctx.font = '12px ui-sans-serif, system-ui';
+  ctx.textAlign = 'center';
+  ctx.fillText('x  (nm)', ml + pw/2, mt + ph + 28);
+  ctx.textAlign = 'right';
+  ctx.fillText('0', ml - 6, y0 + 4);
+  ctx.textAlign = 'left';
+
+  // x ticks
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(232,236,247,0.65)';
+  for (let i = 0; i <= 5; i++) {
+    const xv = (i / 5) * state.L;
+    const xp = ml + (i / 5) * pw;
+    ctx.fillText(xv.toFixed(2), xp, mt + ph + 14);
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+    ctx.beginPath();
+    ctx.moveTo(xp, mt + ph);
+    ctx.lineTo(xp, mt + ph + 4);
+    ctx.stroke();
+  }
+  ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(232,236,247,0.75)';
+  ctx.fillText('Re ψ / |ψ|²', ml + 6, mt + 14);
+
+  // L label
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(245,158,11,0.95)';
+  ctx.fillText('V = ∞', ml - 18, mt + ph/2);
+  ctx.textAlign = 'left';
+  ctx.fillText('V = ∞', ml + pw + 18, mt + ph/2);
+
+  // Plot probability filled
+  const scaleY = (val) => y0 - val * (ph * 0.42);
+
+  if (state.displayMode === 'prob' || state.displayMode === 'both') {
+    // Probability density - normalize to fit
+    ctx.beginPath();
+    for (let i = 0; i < N; i++) {
+      const xp = ml + (samples[i].x / state.L) * pw;
+      const v = samples[i].prob / maxProb;
+      const yp = scaleY(v);
+      if (i === 0) ctx.moveTo(xp, yp); else ctx.lineTo(xp, yp);
+    }
+    // close to baseline for fill
+    ctx.lineTo(ml + pw, y0);
+    ctx.lineTo(ml, y0);
+    ctx.closePath();
+    const grad = ctx.createLinearGradient(0, mt, 0, y0);
+    grad.addColorStop(0, 'rgba(192, 132, 252, 0.55)');
+    grad.addColorStop(1, 'rgba(192, 132, 252, 0.05)');
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // outline
+    ctx.beginPath();
+    for (let i = 0; i < N; i++) {
+      const xp = ml + (samples[i].x / state.L) * pw;
+      const v = samples[i].prob / maxProb;
+      const yp = scaleY(v);
+      if (i === 0) ctx.moveTo(xp, yp); else ctx.lineTo(xp, yp);
+    }
+    ctx.strokeStyle = 'rgba(192, 132, 252, 0.95)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  if (state.displayMode === 'psi' || state.displayMode === 'both') {
+    // Real part
+    ctx.beginPath();
+    for (let i = 0; i < N; i++) {
+      const xp = ml + (samples[i].x / state.L) * pw;
+      const v = samples[i].re / maxAbs;
+      const yp = scaleY(v);
+      if (i === 0) ctx.moveTo(xp, yp); else ctx.lineTo(xp, yp);
+    }
+    ctx.strokeStyle = 'rgba(110, 231, 255, 0.95)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Imag part (dashed) - only show if non-negligible
+    let imMax = 0;
+    for (let i = 0; i < N; i++) imMax = Math.max(imMax, Math.abs(samples[i].im));
+    if (imMax / maxAbs > 0.02) {
+      ctx.beginPath();
+      ctx.setLineDash([5, 4]);
+      for (let i = 0; i < N; i++) {
+        const xp = ml + (samples[i].x / state.L) * pw;
+        const v = samples[i].im / maxAbs;
+        const yp = scaleY(v);
+        if (i === 0) ctx.moveTo(xp, yp); else ctx.lineTo(xp, yp);
+      }
+      ctx.strokeStyle = 'rgba(110, 231, 255, 0.5)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+
+  // Expectation value marker
+  const exp = expectations(samples);
+  if (exp.norm > 0) {
+    const xp = ml + (exp.x / state.L) * pw;
+    ctx.strokeStyle = 'rgba(52,211,153,0.9)';
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(xp, mt);
+    ctx.lineTo(xp, mt + ph);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(52,211,153,1)';
+    ctx.beginPath();
+    ctx.arc(xp, mt + ph - 8, 4, 0, Math.PI*2);
+    ctx.fill();
+    ctx.font = '11px ui-sans-serif, system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText('⟨x⟩', xp, mt + ph - 14);
+  }
+
+  // Update stats
+  updateStats(exp);
+}
+
+function updateStats(exp) {
+  const E = totalEnergy();
+  // dominant n
+  let dom = 1, domW = 0;
+  for (let n = 1; n <= MAX_N; n++) {
+    const w = state.c[n]*state.c[n];
+    if (w > domW) { domW = w; dom = n; }
+  }
+  // node count for dominant pure state: n-1 internal nodes
+  statGrid.innerHTML = `
+    <div>⟨E⟩ = <b>${E.toFixed(4)} eV</b></div>
+    <div>⟨x⟩ = <b>${exp.x.toFixed(3)} nm</b></div>
+    <div>σ<sub>x</sub> = <b>${exp.sigmaX.toFixed(3)} nm</b></div>
+    <div>Dominant n = <b>${dom}</b> (weight ${(domW*100).toFixed(0)}%)</div>
+  `;
+}
+
+function drawEnergy() {
+  const W = energyCanvas._cssW, H = energyCanvas._cssH;
+  const ctx = energyCtx;
+  ctx.clearRect(0, 0, W, H);
+
+  const ml = 70, mr = 24, mt = 18, mb = 32;
+  const pw = W - ml - mr;
+  const ph = H - mt - mb;
+
+  // Compute energies up to MAX_N
+  const Es = [];
+  for (let n = 1; n <= MAX_N; n++) Es.push(En_eV(n, state.L, state.m));
+  const Emax = Es[Es.length - 1];
+
+  // Box background
+  ctx.fillStyle = '#0e1226';
+  ctx.fillRect(ml, mt, pw, ph);
+
+  // Walls
+  ctx.fillStyle = 'rgba(245, 158, 11, 0.18)';
+  ctx.fillRect(ml - 14, mt, 14, ph);
+  ctx.fillRect(ml + pw, mt, 14, ph);
+  ctx.strokeStyle = 'rgba(245, 158, 11, 0.9)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(ml, mt); ctx.lineTo(ml, mt + ph);
+  ctx.moveTo(ml + pw, mt); ctx.lineTo(ml + pw, mt + ph);
+  ctx.stroke();
+
+  // Bottom (V = 0)
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(ml, mt + ph); ctx.lineTo(ml + pw, mt + ph);
+  ctx.stroke();
+
+  // Y axis label
+  ctx.fillStyle = 'rgba(232,236,247,0.85)';
+  ctx.font = '12px ui-sans-serif, system-ui';
+  ctx.save();
+  ctx.translate(16, mt + ph / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = 'center';
+  ctx.fillText('Energy (eV)', 0, 0);
+  ctx.restore();
+
+  // x label
+  ctx.textAlign = 'center';
+  ctx.fillText('x (nm)', ml + pw / 2, H - 6);
+
+  // x ticks
+  ctx.fillStyle = 'rgba(232,236,247,0.65)';
+  for (let i = 0; i <= 5; i++) {
+    const xv = (i / 5) * state.L;
+    const xp = ml + (i / 5) * pw;
+    ctx.fillText(xv.toFixed(2), xp, mt + ph + 14);
+  }
+
+  // Energy scale: top of plot = some headroom above Emax
+  const Etop = Emax * 1.05;
+  const Escale = (E) => mt + ph - (E / Etop) * ph;
+
+  // Y ticks (energy)
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(232,236,247,0.65)';
+  for (let k = 0; k <= 4; k++) {
+    const Ev = (k / 4) * Etop;
+    const yp = Escale(Ev);
+    ctx.fillText(Ev.toFixed(2), ml - 6, yp + 4);
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.beginPath();
+    ctx.moveTo(ml, yp); ctx.lineTo(ml + pw, yp);
+    ctx.stroke();
+  }
+  ctx.textAlign = 'left';
+
+  // Draw each level: horizontal line + mini-wavefunction
+  energyHits = []; // for click detection
+  for (let n = 1; n <= MAX_N; n++) {
+    const E = Es[n - 1];
+    const yp = Escale(E);
+    const active = state.c[n] !== 0;
+    const isSel = state.n === n;
+
+    // line
+    ctx.strokeStyle = active ? 'rgba(110,231,255,0.95)' : 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = active ? 2 : 1;
+    ctx.setLineDash(active ? [] : [4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(ml, yp);
+    ctx.lineTo(ml + pw, yp);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // mini wavefunction centered on line
+    const amp = 0.06 * ph;
+    ctx.beginPath();
+    const Nseg = 120;
+    for (let i = 0; i <= Nseg; i++) {
+      const x = (i / Nseg) * state.L;
+      const psi = Math.sin(n * Math.PI * x / state.L); // shape only
+      const xp = ml + (i / Nseg) * pw;
+      const yy = yp - psi * amp;
+      if (i === 0) ctx.moveTo(xp, yy); else ctx.lineTo(xp, yy);
+    }
+    ctx.strokeStyle = active ? 'rgba(110,231,255,1)' :
+                     (isSel ? 'rgba(192,132,252,0.85)' : 'rgba(232,236,247,0.45)');
+    ctx.lineWidth = active ? 1.8 : 1.3;
+    ctx.stroke();
+
+    // label
+    ctx.fillStyle = active ? 'rgba(110,231,255,1)' : 'rgba(232,236,247,0.7)';
+    ctx.font = '11px ui-sans-serif, system-ui';
+    ctx.textAlign = 'left';
+    ctx.fillText(`n=${n}   ${E.toFixed(3)} eV`, ml + pw + 18, yp + 4);
+
+    energyHits.push({ n, y: yp, top: yp - 14, bot: yp + 14 });
+  }
+}
+
+let energyHits = [];
+energyCanvas.addEventListener('click', (e) => {
+  const rect = energyCanvas.getBoundingClientRect();
+  const y = e.clientY - rect.top;
+  // pick closest level
+  let best = null, bestD = Infinity;
+  for (const h of energyHits) {
+    const d = Math.abs(y - h.y);
+    if (d < bestD) { bestD = d; best = h; }
+  }
+  if (best && bestD < 16) {
+    const n = best.n;
+    if (state.c[n] !== 0) {
+      state.c[n] = 0;
+    } else {
+      state.c[n] = 1.0;
+    }
+    syncSuperposSliders();
+  }
+});
+
+// =======================================================================
+// Animation loop
+// =======================================================================
+let lastT = performance.now();
+function tick(now) {
+  const dt_ms = now - lastT;
+  lastT = now;
+
+  if (state.playing) {
+    // 1 second of real time = 1 femtosecond * speed (so we can SEE evolution)
+    state.t += (dt_ms / 1000) * state.speed * 1.0;
+  }
+  tVal.textContent = state.t.toFixed(2) + ' fs';
+
+  drawPsi();
+  drawEnergy();
+
+  requestAnimationFrame(tick);
+}
+
+// Boot
+fitAllCanvases();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
